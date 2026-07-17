@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import "./i18n";
 import App from "./App";
 
 describe("App", () => {

@@ -1,20 +1,15 @@
 import { BrandMark } from "./components/BrandMark";
+import { HomeScreen } from "./screens/HomeScreen";
+import { SetupScreen } from "./screens/SetupScreen";
 import { useSessionStore } from "./store/clientStore";
 
 function ScreenPlaceholder({ label }: { label: string }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+      <BrandMark compact />
       <p className="text-sm uppercase tracking-[0.2em] text-[var(--muted)]">
         {label}
       </p>
-    </div>
-  );
-}
-
-function HomePlaceholder() {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-8 p-6">
-      <BrandMark />
     </div>
   );
 }
@@ -26,11 +21,11 @@ export function AppRouter() {
   const revealUnlocked = useSessionStore((s) => s.revealUnlocked);
 
   if (boot === "home") {
-    return <HomePlaceholder />;
+    return <HomeScreen />;
   }
 
   if (uiRoute === "setup" || phase === "setup") {
-    return <ScreenPlaceholder label="setup" />;
+    return <SetupScreen />;
   }
 
   switch (phase) {
@@ -49,6 +44,6 @@ export function AppRouter() {
     case "sessionEnd":
       return <ScreenPlaceholder label="session-end" />;
     default:
-      return <ScreenPlaceholder label="setup" />;
+      return <SetupScreen />;
   }
 }
