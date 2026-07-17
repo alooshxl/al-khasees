@@ -1,0 +1,7 @@
+[
+  { "id": "sofa", "ar": "كنبة", "en": "Sofa" },
+  { "id": "wall", "ar": "حائط", "en": "Wall" },
+  { "id": "tv", "ar": "تلفزيون", "en": "Television" },
+  { "id": "car", "ar": "سيارة", "en": "Car" },
+  { "id": "house", "ar": "بيت", "en": "House" }
+]
