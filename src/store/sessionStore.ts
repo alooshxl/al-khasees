@@ -65,9 +65,13 @@ export type SessionState = {
   newRound: () => void;
   endSession: () => void;
   abortRound: () => void;
+  startNewSession: () => void;
+  markRevealTipSeen: () => void;
+  markVoteTipSeen: () => void;
 
   currentPlayerId: () => PlayerId | null;
   currentSecret: () => SecretView;
+  playerName: (id: PlayerId) => string;
 
   persist: () => void;
   hydrate: () => void;
@@ -231,7 +235,8 @@ export function createSessionStore(
 
     confirmIdentity() {
       const { phase, revealUnlocked } = get();
-      if (phase !== "dealing" || revealUnlocked) return;
+      if (revealUnlocked) return;
+      if (phase !== "dealing" && phase !== "voting") return;
       set({ revealUnlocked: true });
     },
 
@@ -343,6 +348,7 @@ export function createSessionStore(
         passIndex: nextIndex,
         voteConfirmedForCurrent: false,
         pendingTargetId: null,
+        revealUnlocked: false,
       });
     },
 
@@ -366,6 +372,32 @@ export function createSessionStore(
       });
     },
 
+    startNewSession() {
+      if (get().phase !== "sessionEnd") return;
+      set({
+        phase: "setup",
+        ...clearRoundFields(),
+        sessionScores: {},
+        usedWordIds: [],
+        prevVillainIds: [],
+        previousWordId: null,
+        boot: "home",
+        uiRoute: "home",
+      });
+    },
+
+    markRevealTipSeen() {
+      const { tips } = get();
+      if (tips.sawRevealTip) return;
+      set({ tips: { ...tips, sawRevealTip: true } });
+    },
+
+    markVoteTipSeen() {
+      const { tips } = get();
+      if (tips.sawVoteTip) return;
+      set({ tips: { ...tips, sawVoteTip: true } });
+    },
+
     currentPlayerId() {
       const { phase, dealOrder, voteOrder, passIndex } = get();
       if (phase === "dealing") {
@@ -385,6 +417,10 @@ export function createSessionStore(
       if (villainIds.includes(playerId)) return { type: "villain" };
       if (!word) return null;
       return { type: "word", word };
+    },
+
+    playerName(id) {
+      return get().players.find((p) => p.id === id)?.displayName ?? "";
     },
 
     persist() {

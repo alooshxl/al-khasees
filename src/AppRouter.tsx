@@ -1,5 +1,7 @@
 import { BrandMark } from "./components/BrandMark";
 import { HomeScreen } from "./screens/HomeScreen";
+import { PassGateScreen } from "./screens/PassGateScreen";
+import { RevealScreen } from "./screens/RevealScreen";
 import { SetupScreen } from "./screens/SetupScreen";
 import { useSessionStore } from "./store/clientStore";
 
@@ -30,11 +32,7 @@ export function AppRouter() {
 
   switch (phase) {
     case "dealing":
-      return revealUnlocked ? (
-        <ScreenPlaceholder label="reveal" />
-      ) : (
-        <ScreenPlaceholder label="pass-gate" />
-      );
+      return revealUnlocked ? <RevealScreen /> : <PassGateScreen />;
     case "discussion":
       return <ScreenPlaceholder label="discussion" />;
     case "voting":
