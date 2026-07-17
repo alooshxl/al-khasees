@@ -12,13 +12,94 @@ import type {
   Vote,
   Word,
 } from "../domain/types";
-import type { StoragePort } from "../storage/types";
+import type { PersistedSession, StoragePort } from "../storage/types";
 
 export type SessionDeps = {
   rng: Rng;
   words: readonly Word[];
   storage: StoragePort;
 };
+
+function isRoundInProgress(phase: Phase): boolean {
+  return phase !== "setup" && phase !== "sessionEnd";
+}
+
+export function serialize(state: SessionState): PersistedSession {
+  return {
+    version: 1,
+    locale: state.locale,
+    players: state.players.map((p) => ({ ...p })),
+    villainCount: state.villainCount,
+    sessionScores: { ...state.sessionScores },
+    usedWordIds: [...state.usedWordIds],
+    prevVillainIds: [...state.prevVillainIds],
+    tips: { ...state.tips },
+    round: {
+      phase: state.phase,
+      word: state.word ? { ...state.word } : null,
+      villainIds: [...state.villainIds],
+      dealOrder: [...state.dealOrder],
+      voteOrder: [...state.voteOrder],
+      passIndex: state.passIndex,
+      revealUnlocked: state.revealUnlocked,
+      votes: state.votes.map((v) => ({ ...v })),
+      pendingTargetId: state.pendingTargetId,
+      score: state.lastScore,
+      previousWordId: state.previousWordId,
+    },
+  };
+}
+
+export function applyPersisted(
+  session: PersistedSession,
+  set: StoreApi<SessionState>["setState"],
+): void {
+  const round = session.round;
+  const phase = round?.phase ?? "setup";
+  const inProgress = isRoundInProgress(phase);
+
+  let voteConfirmedForCurrent = false;
+  if (round && phase === "voting") {
+    const voterId = round.voteOrder[round.passIndex];
+    if (voterId) {
+      voteConfirmedForCurrent = round.votes.some((v) => v.voterId === voterId);
+    }
+  }
+
+  let boot: SessionState["boot"] = "home";
+  let uiRoute: SessionState["uiRoute"] = "home";
+  if (inProgress || phase === "sessionEnd") {
+    boot = "app";
+    uiRoute = "play";
+  } else if (session.players.length > 0) {
+    boot = "app";
+    uiRoute = "setup";
+  }
+
+  set({
+    locale: session.locale,
+    players: session.players.map((p) => ({ ...p })),
+    villainCount: session.villainCount,
+    sessionScores: { ...session.sessionScores },
+    usedWordIds: [...session.usedWordIds],
+    prevVillainIds: [...session.prevVillainIds],
+    tips: { ...session.tips },
+    phase,
+    word: round?.word ? { ...round.word } : null,
+    villainIds: round ? [...round.villainIds] : [],
+    dealOrder: round ? [...round.dealOrder] : [],
+    voteOrder: round ? [...round.voteOrder] : [],
+    passIndex: round?.passIndex ?? 0,
+    revealUnlocked: round?.revealUnlocked ?? false,
+    votes: round ? round.votes.map((v) => ({ ...v })) : [],
+    pendingTargetId: round?.pendingTargetId ?? null,
+    lastScore: round?.score ?? null,
+    previousWordId: round?.previousWordId ?? null,
+    voteConfirmedForCurrent,
+    boot,
+    uiRoute,
+  });
+}
 
 export type SecretView =
   | { type: "villain" }
@@ -121,7 +202,7 @@ function clearRoundFields(): Pick<
 function beginRound(
   deps: SessionDeps,
   get: () => SessionState,
-  set: StoreApi<SessionState>["setState"],
+  commit: (partial: Partial<SessionState>) => void,
 ): void {
   const state = get();
   const players = state.players;
@@ -153,7 +234,7 @@ function beginRound(
     if (scores[id] === undefined) scores[id] = 0;
   }
 
-  set({
+  commit({
     phase: "dealing",
     villainCount,
     word,
@@ -177,7 +258,13 @@ function beginRound(
 export function createSessionStore(
   deps: SessionDeps,
 ): StoreApi<SessionState> {
-  return createStore<SessionState>((set, get) => ({
+  return createStore<SessionState>((set, get) => {
+    const commit = (partial: Partial<SessionState>) => {
+      set(partial);
+      deps.storage.save(serialize(get()));
+    };
+
+    return {
     phase: "setup",
     players: [],
     villainCount: 1,
@@ -201,43 +288,43 @@ export function createSessionStore(
     uiRoute: "setup",
 
     setPlayers(players) {
-      set({ players: [...players] });
+      commit({ players: [...players] });
     },
 
     addPlayer(player) {
       const { players } = get();
       if (players.length >= 12) return;
       if (players.some((p) => p.id === player.id)) return;
-      set({ players: [...players, player] });
+      commit({ players: [...players, player] });
     },
 
     removePlayer(id) {
       const { players, phase } = get();
       if (phase !== "setup") return;
-      set({ players: players.filter((p) => p.id !== id) });
+      commit({ players: players.filter((p) => p.id !== id) });
     },
 
     setVillainCount(count) {
       if (count !== 1 && count !== 2) return;
       if (count === 2 && get().players.length < 8) return;
-      set({ villainCount: count });
+      commit({ villainCount: count });
     },
 
     setLocale(locale) {
       if (locale !== "ar" && locale !== "en") return;
-      set({ locale });
+      commit({ locale });
     },
 
     startRound() {
       if (get().phase !== "setup") return;
-      beginRound(deps, get, set);
+      beginRound(deps, get, commit);
     },
 
     confirmIdentity() {
       const { phase, revealUnlocked } = get();
       if (revealUnlocked) return;
       if (phase !== "dealing" && phase !== "voting") return;
-      set({ revealUnlocked: true });
+      commit({ revealUnlocked: true });
     },
 
     dismissReveal() {
@@ -245,19 +332,19 @@ export function createSessionStore(
       if (phase !== "dealing" || !revealUnlocked) return;
       const nextIndex = passIndex + 1;
       if (nextIndex >= dealOrder.length) {
-        set({
+        commit({
           revealUnlocked: false,
           passIndex: 0,
           phase: "discussion",
         });
         return;
       }
-      set({ revealUnlocked: false, passIndex: nextIndex });
+      commit({ revealUnlocked: false, passIndex: nextIndex });
     },
 
     lockReveal() {
       if (!get().revealUnlocked) return;
-      set({ revealUnlocked: false });
+      commit({ revealUnlocked: false });
     },
 
     readyToVote() {
@@ -267,7 +354,7 @@ export function createSessionStore(
         players.map((p) => p.id),
         deps.rng,
       );
-      set({
+      commit({
         phase: "voting",
         voteOrder,
         passIndex: 0,
@@ -285,7 +372,7 @@ export function createSessionStore(
       if (!voterId) return;
       if (targetId === voterId) return;
       if (!players.some((p) => p.id === targetId)) return;
-      set({ pendingTargetId: targetId });
+      commit({ pendingTargetId: targetId });
     },
 
     confirmVote() {
@@ -300,7 +387,7 @@ export function createSessionStore(
       const voterId = get().currentPlayerId();
       if (!voterId) return;
       if (votes.some((v) => v.voterId === voterId)) return;
-      set({
+      commit({
         votes: [...votes, { voterId, targetId: pendingTargetId }],
         voteConfirmedForCurrent: true,
         pendingTargetId: null,
@@ -332,7 +419,7 @@ export function createSessionStore(
         for (const id of Object.keys(score.deltas)) {
           nextScores[id] = (nextScores[id] ?? 0) + score.deltas[id];
         }
-        set({
+        commit({
           phase: "results",
           passIndex: 0,
           voteConfirmedForCurrent: false,
@@ -344,7 +431,7 @@ export function createSessionStore(
         });
         return;
       }
-      set({
+      commit({
         passIndex: nextIndex,
         voteConfirmedForCurrent: false,
         pendingTargetId: null,
@@ -354,18 +441,18 @@ export function createSessionStore(
 
     newRound() {
       if (get().phase !== "results") return;
-      beginRound(deps, get, set);
+      beginRound(deps, get, commit);
     },
 
     endSession() {
       if (get().phase !== "results") return;
-      set({ phase: "sessionEnd" });
+      commit({ phase: "sessionEnd" });
     },
 
     abortRound() {
       const { phase } = get();
       if (phase === "setup" || phase === "sessionEnd") return;
-      set({
+      commit({
         phase: "setup",
         ...clearRoundFields(),
         uiRoute: "setup",
@@ -374,7 +461,7 @@ export function createSessionStore(
 
     startNewSession() {
       if (get().phase !== "sessionEnd") return;
-      set({
+      commit({
         phase: "setup",
         ...clearRoundFields(),
         sessionScores: {},
@@ -389,13 +476,13 @@ export function createSessionStore(
     markRevealTipSeen() {
       const { tips } = get();
       if (tips.sawRevealTip) return;
-      set({ tips: { ...tips, sawRevealTip: true } });
+      commit({ tips: { ...tips, sawRevealTip: true } });
     },
 
     markVoteTipSeen() {
       const { tips } = get();
       if (tips.sawVoteTip) return;
-      set({ tips: { ...tips, sawVoteTip: true } });
+      commit({ tips: { ...tips, sawVoteTip: true } });
     },
 
     currentPlayerId() {
@@ -424,11 +511,14 @@ export function createSessionStore(
     },
 
     persist() {
-      // Task 16: wire storage.save with serialized session
+      deps.storage.save(serialize(get()));
     },
 
     hydrate() {
-      // Task 16: wire storage.load
+      const session = deps.storage.load();
+      if (!session || session.version !== 1) return;
+      applyPersisted(session, set);
     },
-  }));
+  };
+  });
 }

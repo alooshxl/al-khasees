@@ -1,5 +1,7 @@
 import { createSessionStore } from "./sessionStore";
 import { seededRng } from "../domain/rng";
+import { createLocalStoragePort } from "../storage/localStoragePort";
+import type { StoragePort } from "../storage/types";
 import type { Word } from "../domain/types";
 
 const bank: Word[] = [
@@ -8,17 +10,41 @@ const bank: Word[] = [
   { id: "car", ar: "سيارة", en: "Car" },
 ];
 
-const noopStorage = {
+const noopStorage: StoragePort = {
   load: () => null,
   save: () => {},
   clear: () => {},
 };
 
-function fresh() {
+function createMemoryStorage(): Storage {
+  const map = new Map<string, string>();
+  return {
+    get length() {
+      return map.size;
+    },
+    clear() {
+      map.clear();
+    },
+    getItem(key: string) {
+      return map.get(key) ?? null;
+    },
+    key(index: number) {
+      return [...map.keys()][index] ?? null;
+    },
+    removeItem(key: string) {
+      map.delete(key);
+    },
+    setItem(key: string, value: string) {
+      map.set(key, value);
+    },
+  };
+}
+
+function fresh(storage: StoragePort = noopStorage) {
   return createSessionStore({
     rng: seededRng(99),
     words: bank,
-    storage: noopStorage,
+    storage,
   });
 }
 
@@ -261,5 +287,38 @@ describe("sessionStore", () => {
 
     expect(store.getState().phase).toBe("dealing");
     expect(store.getState().voteOrder).toEqual([]);
+  });
+
+  it("persist then hydrate on a new store restores mid-round state", () => {
+    const memory = createLocalStoragePort(createMemoryStorage());
+    const store = fresh(memory);
+    store.getState().setPlayers(fourPlayers());
+    store.getState().setLocale("en");
+    store.getState().startRound();
+    store.getState().confirmIdentity();
+    store.getState().dismissReveal();
+    store.getState().markRevealTipSeen();
+
+    const snapshot = store.getState();
+    expect(snapshot.phase).toBe("dealing");
+    expect(snapshot.passIndex).toBe(1);
+
+    const restored = fresh(memory);
+    restored.getState().hydrate();
+    const next = restored.getState();
+
+    expect(next.phase).toBe("dealing");
+    expect(next.passIndex).toBe(1);
+    expect(next.villainIds).toEqual(snapshot.villainIds);
+    expect(next.word?.id).toBe(snapshot.word?.id);
+    expect(next.dealOrder).toEqual(snapshot.dealOrder);
+    expect(next.players).toEqual(snapshot.players);
+    expect(next.locale).toBe("en");
+    expect(next.usedWordIds).toEqual(snapshot.usedWordIds);
+    expect(next.prevVillainIds).toEqual(snapshot.prevVillainIds);
+    expect(next.sessionScores).toEqual(snapshot.sessionScores);
+    expect(next.tips.sawRevealTip).toBe(true);
+    expect(next.boot).toBe("app");
+    expect(next.uiRoute).toBe("play");
   });
 });

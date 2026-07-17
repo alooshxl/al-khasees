@@ -3,10 +3,11 @@ import type { PersistedSession, StoragePort } from "./types";
 const KEY = "alkhasees.session.v1";
 
 export function createLocalStoragePort(
-  store: Storage = globalThis.localStorage,
+  store: Storage | undefined = globalThis.localStorage,
 ): StoragePort {
   return {
     load() {
+      if (!store) return null;
       const raw = store.getItem(KEY);
       if (!raw) return null;
       try {
@@ -16,9 +17,11 @@ export function createLocalStoragePort(
       }
     },
     save(session) {
+      if (!store) return;
       store.setItem(KEY, JSON.stringify(session));
     },
     clear() {
+      if (!store) return;
       store.removeItem(KEY);
     },
   };
