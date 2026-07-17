@@ -48,7 +48,11 @@
     "endSession": "End session",
     "wordWas": "The word was",
     "twoVillainsNote": "The two villains do not know each other. One vote each.",
-    "receipts": "Receipts"
+    "receipts": "Receipts",
+    "villains": "Villains",
+    "votedFor": "Voted for {{name}}",
+    "delta": "{{delta}}",
+    "sessionScore": "Session: {{score}}"
   },
   "reason": {
     "correctVote": "Correct vote",
@@ -63,7 +67,9 @@
   },
   "session": {
     "winner": "Winner: {{name}}",
-    "newSession": "New session"
+    "newSession": "New session",
+    "ranking": "Ranking",
+    "points": "{{score}}"
   },
   "common": {
     "back": "Back"

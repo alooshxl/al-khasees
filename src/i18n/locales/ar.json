@@ -48,7 +48,11 @@
     "endSession": "إنهاء الجلسة",
     "wordWas": "الكلمة كانت",
     "twoVillainsNote": "الخسيسان لا يعرفان بعضهما. صوت واحد لكل لاعب.",
-    "receipts": "الإيصالات"
+    "receipts": "الإيصالات",
+    "villains": "الخسيسون",
+    "votedFor": "صوت لـ {{name}}",
+    "delta": "{{delta}}",
+    "sessionScore": "المجموع: {{score}}"
   },
   "reason": {
     "correctVote": "صوت صحيح",
@@ -63,7 +67,9 @@
   },
   "session": {
     "winner": "الفائز: {{name}}",
-    "newSession": "جلسة جديدة"
+    "newSession": "جلسة جديدة",
+    "ranking": "الترتيب",
+    "points": "{{score}}"
   },
   "common": {
     "back": "رجوع"

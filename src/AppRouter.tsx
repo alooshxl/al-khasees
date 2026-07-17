@@ -1,22 +1,12 @@
-import { BrandMark } from "./components/BrandMark";
 import { DiscussionScreen } from "./screens/DiscussionScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { PassGateScreen } from "./screens/PassGateScreen";
+import { ResultsScreen } from "./screens/ResultsScreen";
 import { RevealScreen } from "./screens/RevealScreen";
+import { SessionEndScreen } from "./screens/SessionEndScreen";
 import { SetupScreen } from "./screens/SetupScreen";
 import { VoteScreen } from "./screens/VoteScreen";
 import { useSessionStore } from "./store/clientStore";
-
-function ScreenPlaceholder({ label }: { label: string }) {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-      <BrandMark compact />
-      <p className="text-sm uppercase tracking-[0.2em] text-[var(--muted)]">
-        {label}
-      </p>
-    </div>
-  );
-}
 
 export function AppRouter() {
   const boot = useSessionStore((s) => s.boot);
@@ -40,9 +30,9 @@ export function AppRouter() {
     case "voting":
       return <VoteScreen />;
     case "results":
-      return <ScreenPlaceholder label="results" />;
+      return <ResultsScreen />;
     case "sessionEnd":
-      return <ScreenPlaceholder label="session-end" />;
+      return <SessionEndScreen />;
     default:
       return <SetupScreen />;
   }

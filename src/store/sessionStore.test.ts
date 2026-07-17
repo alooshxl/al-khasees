@@ -214,6 +214,25 @@ describe("sessionStore", () => {
     expect(store.getState().phase).toBe("sessionEnd");
   });
 
+  it("startNewSession from sessionEnd clears scores and returns home", () => {
+    const store = fresh();
+    store.getState().setPlayers(fourPlayers());
+    store.getState().startRound();
+    completeRoundToResults(store);
+    store.getState().endSession();
+
+    expect(store.getState().sessionScores).not.toEqual({});
+
+    store.getState().startNewSession();
+
+    expect(store.getState().phase).toBe("setup");
+    expect(store.getState().boot).toBe("home");
+    expect(store.getState().uiRoute).toBe("home");
+    expect(store.getState().sessionScores).toEqual({});
+    expect(store.getState().word).toBeNull();
+    expect(store.getState().players).toHaveLength(4);
+  });
+
   it("abortRound from dealing returns to setup preserving sessionScores", () => {
     const store = fresh();
     store.getState().setPlayers(fourPlayers());
