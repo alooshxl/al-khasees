@@ -1,8 +1,10 @@
 import { BrandMark } from "./components/BrandMark";
+import { DiscussionScreen } from "./screens/DiscussionScreen";
 import { HomeScreen } from "./screens/HomeScreen";
 import { PassGateScreen } from "./screens/PassGateScreen";
 import { RevealScreen } from "./screens/RevealScreen";
 import { SetupScreen } from "./screens/SetupScreen";
+import { VoteScreen } from "./screens/VoteScreen";
 import { useSessionStore } from "./store/clientStore";
 
 function ScreenPlaceholder({ label }: { label: string }) {
@@ -34,9 +36,9 @@ export function AppRouter() {
     case "dealing":
       return revealUnlocked ? <RevealScreen /> : <PassGateScreen />;
     case "discussion":
-      return <ScreenPlaceholder label="discussion" />;
+      return <DiscussionScreen />;
     case "voting":
-      return <ScreenPlaceholder label="vote" />;
+      return <VoteScreen />;
     case "results":
       return <ScreenPlaceholder label="results" />;
     case "sessionEnd":

@@ -36,7 +36,9 @@
     "title": "Secret vote",
     "confirm": "Confirm vote",
     "noSelf": "You cannot vote for yourself. Even if you panic…",
-    "tip": "Your vote stays secret. Pass after confirming."
+    "tip": "Your vote stays secret. Pass after confirming.",
+    "yourVote": "Your vote: {{name}}",
+    "pass": "Pass the phone"
   },
   "results": {
     "EXPOSED": "The villain is exposed",
