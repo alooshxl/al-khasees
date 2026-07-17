@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import { scoreRound } from "./scoring";
 import { DomainError } from "./errors";
 
