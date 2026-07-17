@@ -1,0 +1,69 @@
+{
+  "app": {
+    "name": "Al-Khasees"
+  },
+  "home": {
+    "start": "Start game",
+    "howTo": "How to play",
+    "language": "العربية"
+  },
+  "setup": {
+    "title": "Session setup",
+    "addPlayer": "Add player",
+    "tipBest": "Best with 5–10 players. Four? Delicious chaos.",
+    "villains": "Villain count",
+    "startRound": "Start round",
+    "players": "Players"
+  },
+  "gate": {
+    "givePhone": "Pass the phone quietly… no peeking.",
+    "iam": "I am {{name}}",
+    "progress": "{{current}} of {{total}}"
+  },
+  "reveal": {
+    "hide": "Hide & pass",
+    "youAre": "You are…",
+    "tip": "Look fast. Memorize. Never flash the screen."
+  },
+  "discussion": {
+    "title": "Talk time",
+    "body": "Speak freely. Keep the phone down. The villain is among you… maybe.",
+    "category": "Category: Inanimate",
+    "ready": "Ready to vote",
+    "villainCount": "Villains: {{count}}"
+  },
+  "vote": {
+    "title": "Secret vote",
+    "confirm": "Confirm vote",
+    "noSelf": "You cannot vote for yourself. Even if you panic…",
+    "tip": "Your vote stays secret. Pass after confirming."
+  },
+  "results": {
+    "EXPOSED": "The villain is exposed",
+    "ESCAPED": "The villain escaped",
+    "SPLIT": "Split… partial exposure",
+    "newRound": "New round",
+    "endSession": "End session",
+    "wordWas": "The word was",
+    "twoVillainsNote": "The two villains do not know each other. One vote each.",
+    "receipts": "Receipts"
+  },
+  "reason": {
+    "correctVote": "Correct vote",
+    "deceit": "Successful deceit"
+  },
+  "howto": {
+    "title": "How to play",
+    "step1": "Enter names, pick villain count, then pass the phone so each player takes a turn.",
+    "step2": "Each player sees a secret: either the inanimate word… or that they are the villain.",
+    "step3": "Discuss off-phone. Hunt for who stumbles or dodges.",
+    "step4": "Vote in secret for who you think is the villain. Exposure costs reputation."
+  },
+  "session": {
+    "winner": "Winner: {{name}}",
+    "newSession": "New session"
+  },
+  "common": {
+    "back": "Back"
+  }
+}
